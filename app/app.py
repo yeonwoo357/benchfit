@@ -14,7 +14,7 @@ from agent import (
     synthesize_benchmark,
 )
 from history import compute_trend, find_previous_run, load_history, log_run
-from report_export import build_csv_report, build_pdf_report
+from report_export import build_csv_report, build_pdf_report, build_result_card
 from style import confidence_badge, inject_base_css, render_hero, verdict_badge
 
 
@@ -404,20 +404,30 @@ if active_step == 2:
 
         st.markdown("#### Export")
         generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        dl1, dl2 = st.columns(2)
+        slug = inputs["industry"].replace(" ", "-").lower()
+        dl1, dl2, dl3 = st.columns(3)
         with dl1:
             st.download_button(
-                "⬇ Download PDF report",
+                "⬇ PDF report",
                 data=build_pdf_report(inputs, quant_result, qual_result, trend_map, generated_at),
-                file_name=f"benchfit-report-{inputs['industry'].replace(' ', '-').lower()}.pdf",
+                file_name=f"benchfit-report-{slug}.pdf",
                 mime="application/pdf",
                 use_container_width=True,
             )
         with dl2:
             st.download_button(
-                "⬇ Download CSV (metrics)",
+                "⬇ CSV (metrics)",
                 data=build_csv_report(quant_result, trend_map),
-                file_name=f"benchfit-metrics-{inputs['industry'].replace(' ', '-').lower()}.csv",
+                file_name=f"benchfit-metrics-{slug}.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
+        with dl3:
+            st.download_button(
+                "🖼 Save as card",
+                data=build_result_card(inputs, quant_result, generated_at),
+                file_name=f"benchfit-card-{slug}.png",
+                mime="image/png",
+                use_container_width=True,
+            )
+        st.caption("The card is a shareable snapshot — the PDF stays the full, traceable report.")
