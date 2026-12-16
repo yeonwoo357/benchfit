@@ -134,29 +134,34 @@ if active_step == 0:
             st.warning("Please fill in industry, campaign type, and actual metrics.")
         else:
             status = st.empty()
-            with st.spinner("Agent is researching, then reviewing its own coverage for gaps..."):
-                results, trace, gaps = deep_research_benchmarks(
-                    industry,
-                    stage,
-                    business_model,
-                    channel,
-                    campaign_type,
-                    audience_type,
-                    funnel_stage,
-                    actual_metrics,
-                    on_step=lambda s: status.write(f"🔎 {s}"),
-                )
-                benchmark = synthesize_benchmark(
-                    industry,
-                    stage,
-                    business_model,
-                    channel,
-                    campaign_type,
-                    audience_type,
-                    funnel_stage,
-                    actual_metrics,
-                    results,
-                )
+            try:
+                with st.spinner("Agent is researching, then reviewing its own coverage for gaps..."):
+                    results, trace, gaps = deep_research_benchmarks(
+                        industry,
+                        stage,
+                        business_model,
+                        channel,
+                        campaign_type,
+                        audience_type,
+                        funnel_stage,
+                        actual_metrics,
+                        on_step=lambda s: status.write(f"🔎 {s}"),
+                    )
+                    benchmark = synthesize_benchmark(
+                        industry,
+                        stage,
+                        business_model,
+                        channel,
+                        campaign_type,
+                        audience_type,
+                        funnel_stage,
+                        actual_metrics,
+                        results,
+                    )
+            except Exception as e:
+                status.empty()
+                st.error(f"⚠️ AI call failed: {e}\n\nThis is usually transient (Gemini overloaded or rate-limited). Please try again.")
+                st.stop()
             status.empty()
             st.session_state.search_results = results
             st.session_state.trace = trace
@@ -265,15 +270,19 @@ if active_step == 1:
             if st.button("📊 Run evaluation against this benchmark", type="primary"):
                 inputs = st.session_state.inputs
                 previous_run = find_previous_run(history, inputs["industry"], inputs["channel"], inputs["campaign_type"])
-                with st.spinner("Scoring actual results against the confirmed benchmark..."):
-                    quant = evaluate_quantitative(
-                        confirmed, inputs["actual_metrics"], inputs.get("volume_context"), previous_run
-                    )
-                    qual = None
-                    if inputs["creative_text"].strip():
-                        qual = evaluate_qualitative(
-                            inputs["creative_text"], inputs["industry"], inputs["business_model"], inputs["channel"]
+                try:
+                    with st.spinner("Scoring actual results against the confirmed benchmark..."):
+                        quant = evaluate_quantitative(
+                            confirmed, inputs["actual_metrics"], inputs.get("volume_context"), previous_run
                         )
+                        qual = None
+                        if inputs["creative_text"].strip():
+                            qual = evaluate_qualitative(
+                                inputs["creative_text"], inputs["industry"], inputs["business_model"], inputs["channel"]
+                            )
+                except Exception as e:
+                    st.error(f"⚠️ AI call failed: {e}\n\nThis is usually transient (Gemini overloaded or rate-limited). Please try again.")
+                    st.stop()
                 st.session_state.quant_result = quant
                 st.session_state.qual_result = qual
                 st.session_state.previous_run = previous_run
